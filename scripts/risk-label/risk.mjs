@@ -180,7 +180,9 @@ const plainText = (text) =>
 		.replace(/:\/\//g, ':&#8203;//')
 		.replace(/\s*\n\s*/g, ' ');
 
-export const summary = ({ level, probabilities, explanation, models, cost }) => {
+const dollars = (cost) => (Number.isFinite(cost) ? `$${cost.toFixed(6)}` : 'cost not reported');
+
+export const summary = ({ level, probabilities, explanation, models, costs }) => {
 	const chances = LEVELS.filter((name) => name in probabilities)
 		.map((name) => `${name} ${Math.round(probabilities[name] * 100)}%`)
 		.join(', ');
@@ -192,7 +194,7 @@ export const summary = ({ level, probabilities, explanation, models, cost }) => 
 		`**The evidence.** ${plainText(explanation.evidence)}`,
 		`**The blast radius.** ${plainText(explanation.blast_radius)}`,
 		'Is the label wrong? Change `.github/risk-criteria.md` in this pull request and push, or replace the label yourself. The check keeps a label that a person set.',
-		`<sub>Explained by ${models.explain}, decided by ${models.decide}. Cost: $${cost.toFixed(4)}.</sub>`,
+		`<sub>Explained by ${models.explain} (${dollars(costs.explain)}), decided by ${models.decide} (${dollars(costs.decide)}).</sub>`,
 		'',
 	].join('\n\n');
 };

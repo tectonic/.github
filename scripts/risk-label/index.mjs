@@ -90,12 +90,12 @@ const assess = async (number) => {
 	const explanation = parseExplanation(explained);
 	const decided = await openRouter('/decisions', decisionRequest({ model: models.decide, explanation, criteria }));
 	const { level, probabilities } = parseDecision(decided);
-	const cost = (explained.usage?.cost ?? 0) + (decided.usage?.cost ?? 0);
+	const costs = { explain: explained.usage?.cost, decide: decided.usage?.cost };
 
 	// A "latest" name moves to newer models, so show the ones that answered.
 	const used = { explain: explained.model ?? models.explain, decide: decided.model ?? models.decide };
 
-	const report = summary({ level, probabilities, explanation, models: used, cost });
+	const report = summary({ level, probabilities, explanation, models: used, costs });
 
 	appendFileSync(env.GITHUB_STEP_SUMMARY, report);
 	logText(report);

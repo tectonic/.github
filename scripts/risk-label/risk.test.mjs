@@ -150,7 +150,7 @@ test('the summary renders model text as plain text', () => {
 			blast_radius: 'none',
 		},
 		models: { explain: 'a', decide: 'b' },
-		cost: 0.0123,
+		costs: { explain: 0.0123 },
 	});
 
 	assert.match(text, /low 90%, medium 8%, high 2%/);
@@ -232,7 +232,10 @@ test('assess gives the decision model the explanation and nothing else', async (
 test('the summary names the model that answered, or the requested one when the answer has no name', async () => {
 	const { report } = await run({ command: 'assess', env: { OPENROUTER_API_KEY: 'or' }, routes: assessRoutes });
 
-	assert.match(readFileSync(report, 'utf8'), /Explained by llm-v2, decided by decider\./);
+	assert.match(
+		readFileSync(report, 'utf8'),
+		/Explained by llm-v2 \(\$0\.001000\), decided by decider \(\$0\.000100\)\./
+	);
 });
 
 test('the log shows the summary while GitHub ignores commands in it', async () => {

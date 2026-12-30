@@ -1,0 +1,94 @@
+name: "Risk Label"
+
+on:
+  workflow_call:
+    inputs:
+      pull-request:
+        description: "Number of the pull request to label"
+        type: number
+        required: true
+      criteria:
+        description: "Path of the criteria file in the calling repository"
+        type: string
+        default: ".github/risk-criteria.md"
+      explain-model:
+        description: "LLM that explains the pull request"
+        type: string
+        default: "~deepseek/deepseek-flash-latest"
+      decide-model:
+        description: "Decision model that picks the level"
+        type: string
+        default: "~perplexity/pplx-decider-latest"
+    secrets:
+      OPENROUTER_API_KEY:
+        required: false
+        description: "Without this key, the check passes and sets no label"
+
+permissions: {}
+
+jobs:
+  # Holds the OpenRouter key, but can't change anything on GitHub. It never runs code from the pull request.
+  assess:
+    name: "Assess the risk"
+    # A pull request from a fork never gets near the key.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      level: ${{ steps.assess.outputs.level }}
+    steps:
+      - name: "Get this check"
+        uses: actions/checkout@v6
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: shared
+          persist-credentials: false
+
+      - name: "Get the criteria"
+        uses: actions/checkout@v6
+        with:
+          path: caller
+          sparse-checkout: ${{ inputs.criteria }}
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: "Explain and decide"
+        id: assess
+        run: node shared/scripts/risk-label/index.mjs assess
+        env:
+          PR_NUMBER: ${{ inputs.pull-request }}
+          CRITERIA_FILE: caller/${{ inputs.criteria }}
+          GITHUB_TOKEN: ${{ github.token }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          OPENROUTER_API_URL: https://openrouter.ai/api/v1
+          EXPLAIN_MODEL: ${{ inputs.explain-model }}
+          DECIDE_MODEL: ${{ inputs.decide-model }}
+
+  # Can change labels, but never sees the key or any text from the models.
+  label:
+    name: "Set the label"
+    needs: assess
+    if: needs.assess.outputs.level != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: "Get this check"
+        uses: actions/checkout@v6
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          persist-credentials: false
+
+      - name: "Set the label"
+        run: node scripts/risk-label/index.mjs label
+        env:
+          PR_NUMBER: ${{ inputs.pull-request }}
+          LEVEL: ${{ needs.assess.outputs.level }}
+          GITHUB_TOKEN: ${{ github.token }}

@@ -1,0 +1,21 @@
+name: "Test Risk Label"
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/*risk-label.yml"
+      - "scripts/risk-label/**"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: "Test the risk label scripts"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - run: node --test scripts/risk-label/risk.test.mjs

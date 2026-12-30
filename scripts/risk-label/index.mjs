@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { appendFileSync, readFileSync } from 'node:fs';
 import {
 	LEVELS,
@@ -64,6 +65,13 @@ const githubList = async (path, page = 1) => {
 const openRouter = (path, body) =>
 	request(`${env.OPENROUTER_API_URL}${path}`, { token: env.OPENROUTER_API_KEY, method: 'POST', body });
 
+/** Prints text from a model. GitHub ignores workflow commands in it until the token comes back. */
+const logText = (text) => {
+	const token = randomUUID();
+
+	console.log(`::stop-commands::${token}\n${text}\n::${token}::`);
+};
+
 const assess = async (number) => {
 	if (!env.OPENROUTER_API_KEY) {
 		console.log('::notice::No risk label: the secret OPENROUTER_API_KEY is not available to this run.');
@@ -87,7 +95,10 @@ const assess = async (number) => {
 	// A "latest" name moves to newer models, so show the ones that answered.
 	const used = { explain: explained.model ?? models.explain, decide: decided.model ?? models.decide };
 
-	appendFileSync(env.GITHUB_STEP_SUMMARY, summary({ level, probabilities, explanation, models: used, cost }));
+	const report = summary({ level, probabilities, explanation, models: used, cost });
+
+	appendFileSync(env.GITHUB_STEP_SUMMARY, report);
+	logText(report);
 	appendFileSync(env.GITHUB_OUTPUT, `level=${level}\n`);
 	console.log(`risk:${level}`);
 };

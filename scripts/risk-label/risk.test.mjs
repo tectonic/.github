@@ -235,6 +235,14 @@ test('the summary names the model that answered, or the requested one when the a
 	assert.match(readFileSync(report, 'utf8'), /Explained by llm-v2, decided by decider\./);
 });
 
+test('the log shows the summary while GitHub ignores commands in it', async () => {
+	const { report, stdout } = await run({ command: 'assess', env: { OPENROUTER_API_KEY: 'or' }, routes: assessRoutes });
+	const [, token, text] = stdout.match(/^::stop-commands::(\S+)\n([\s\S]*)\n::\1::$/m);
+
+	assert.ok(token.length > 30);
+	assert.equal(text, readFileSync(report, 'utf8'));
+});
+
 test('assess without a key sets no level and does not fail', async () => {
 	const { code, calls, output, stdout } = await run({ command: 'assess', routes: assessRoutes });
 

@@ -84,7 +84,10 @@ const assess = async (number) => {
 	const { level, probabilities } = parseDecision(decided);
 	const cost = (explained.usage?.cost ?? 0) + (decided.usage?.cost ?? 0);
 
-	appendFileSync(env.GITHUB_STEP_SUMMARY, summary({ level, probabilities, explanation, models, cost }));
+	// A "latest" name moves to newer models, so show the ones that answered.
+	const used = { explain: explained.model ?? models.explain, decide: decided.model ?? models.decide };
+
+	appendFileSync(env.GITHUB_STEP_SUMMARY, summary({ level, probabilities, explanation, models: used, cost }));
 	appendFileSync(env.GITHUB_OUTPUT, `level=${level}\n`);
 	console.log(`risk:${level}`);
 };

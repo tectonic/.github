@@ -14,11 +14,11 @@ on:
       explain-model:
         description: "LLM that explains the pull request"
         type: string
-        default: "z-ai/glm-5.3-flash"
+        default: "~deepseek/deepseek-flash-latest"
       decide-model:
         description: "Decision model that picks the level"
         type: string
-        default: "perplexity/pplx-decider-v1.2"
+        default: "~perplexity/pplx-decider-latest"
     secrets:
       OPENROUTER_API_KEY:
         required: false

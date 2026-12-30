@@ -201,7 +201,7 @@ const run = async ({ command, env = {}, routes }) => {
 	);
 	server.close();
 
-	return { ...result, calls, output: readFileSync(output, 'utf8') };
+	return { ...result, calls, output: readFileSync(output, 'utf8'), report: `${output}.md` };
 };
 
 const explanation = { change: 'Fixes a label.', evidence: '2 verified.', blast_radius: 'One caller.' };
@@ -209,7 +209,7 @@ const assessRoutes = {
 	'GET /repos/o/r/pulls/7': { json: { title: 'Fix', body: 'Text' } },
 	'GET /repos/o/r/pulls/7/files': { json: [{ filename: 'a.php', status: 'modified', patch: '+a' }] },
 	'POST /or/chat/completions': {
-		json: { choices: [{ message: { content: JSON.stringify(explanation) } }], usage: { cost: 0.001 } },
+		json: { model: 'llm-v2', choices: [{ message: { content: JSON.stringify(explanation) } }], usage: { cost: 0.001 } },
 	},
 	'POST /or/decisions': { json: { answers: { risk: { type: 'choice', choice: 'low' } }, usage: { cost: 0.0001 } } },
 };
@@ -227,6 +227,12 @@ test('assess gives the decision model the explanation and nothing else', async (
 	assert.deepEqual(decision.body.state, explanation);
 	assert.deepEqual(Object.keys(decision.body.questions.risk.criteria), ['low', 'medium', 'high']);
 	assert.ok(calls.every(({ pathname, auth }) => auth === (pathname.startsWith('/or/') ? 'Bearer or' : 'Bearer gh')));
+});
+
+test('the summary names the model that answered, or the requested one when the answer has no name', async () => {
+	const { report } = await run({ command: 'assess', env: { OPENROUTER_API_KEY: 'or' }, routes: assessRoutes });
+
+	assert.match(readFileSync(report, 'utf8'), /Explained by llm-v2, decided by decider\./);
 });
 
 test('assess without a key sets no level and does not fail', async () => {
